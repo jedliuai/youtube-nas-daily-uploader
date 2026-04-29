@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OAuth secrets
+config/*
+!config/.gitkeep
+
+# Runtime data and user videos
+data/*
+!data/.gitkeep
+!data/pending/
+!data/pending/.gitkeep
+!data/pending/videos/
+data/pending/videos/*
+!data/pending/videos/.gitkeep
+!data/pending/thumbnails/
+data/pending/thumbnails/*
+!data/pending/thumbnails/.gitkeep
+!data/pending/metadata/
+data/pending/metadata/*
+!data/pending/metadata/.gitkeep
+!data/uploaded/
+data/uploaded/*
+!data/uploaded/.gitkeep
+!data/failed/
+data/failed/*
+!data/failed/.gitkeep
+!data/logs/
+data/logs/*
+!data/logs/.gitkeep
+
+# Local OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

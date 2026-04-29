@@ -1,0 +1,17 @@
+services:
+  youtube-uploader:
+    build: .
+    container_name: youtube-daily-uploader
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      UPLOAD_TIME: "09:00"
+      PRIVACY_STATUS: "private"
+      MADE_FOR_KIDS: "false"
+      AUTH_PORT: "8080"
+      WEB_PORT: "18090"
+    ports:
+      - "18090:18090"
+    volumes:
+      - ./data:/data
+      - ./config:/config
