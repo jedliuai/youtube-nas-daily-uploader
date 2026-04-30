@@ -1,5 +1,5 @@
-﻿param(
-    [string]$SourceDir = "D:\Desktop\搬运\UID3423236770000793_派星星思维破局_发布作品",
+param(
+    [string]$SourceDir = "D:\Desktop\搬运\UID3423236770000793_心里解剖室_发布作品",
     [string]$ProjectDir = "D:\Desktop\搬运\youtube-nas-uploader"
 )
 
@@ -96,7 +96,7 @@ function New-Thumbnail {
     $mutedBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(96, 92, 82))
     $goldBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(190, 132, 32))
 
-    $graphics.DrawString("派星星思维破局", $brandFont, $goldBrush, 150, 136)
+    $graphics.DrawString("心里解剖室", $brandFont, $goldBrush, 150, 136)
     $graphics.DrawString($IndexText, $smallFont, $mutedBrush, 1010, 140)
 
     $lines = Split-CoverLines $Title
@@ -139,7 +139,7 @@ for ($i = 0; $i -lt $files.Count; $i++) {
     $description = @"
 $($item.title)
 
-这里是「派星星思维破局」：用更清醒的视角理解成长、关系、情绪和选择。
+这里是「心里解剖室」：用更清醒的视角理解成长、关系、情绪和选择。
 
 本期关键词：$($item.tags -join " / ")
 
@@ -152,7 +152,7 @@ $($item.title)
         description = $description.Trim()
         tags = $item.tags
         categoryId = "22"
-        privacyStatus = "private"
+        privacyStatus = "public"
         madeForKids = $false
         video_file = $videoName
         thumbnail_file = $thumbName
@@ -164,6 +164,7 @@ $($item.title)
 }
 
 Write-Host "整理完成：$($files.Count) 个视频已复制到 $pendingDir"
+
 
 
 

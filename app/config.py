@@ -21,7 +21,8 @@ TOKEN_FILE = CONFIG_DIR / "token.json"
 
 UPLOAD_TIME = os.environ.get("UPLOAD_TIME", "09:00")
 WEB_PORT = int(os.environ.get("WEB_PORT", "8090"))
-PRIVACY_STATUS = os.environ.get("PRIVACY_STATUS", "private")
+PRIVACY_STATUS = os.environ.get("PRIVACY_STATUS", "public")
 MADE_FOR_KIDS = os.environ.get("MADE_FOR_KIDS", "false").lower() == "true"
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+

@@ -272,7 +272,7 @@ INDEX_HTML = """<!doctype html>
 
     <section class="panel">
       <div class="panel-head">
-        <h2>✨ 派星星思维破局</h2>
+        <h2>✨ 心里解剖室</h2>
       </div>
       <div class="stats">
         <div class="stat">
@@ -461,3 +461,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

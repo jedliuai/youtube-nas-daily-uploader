@@ -6,7 +6,7 @@ services:
     environment:
       TZ: Asia/Shanghai
       UPLOAD_TIME: "09:00"
-      PRIVACY_STATUS: "private"
+      PRIVACY_STATUS: "public"
       MADE_FOR_KIDS: "false"
       AUTH_PORT: "8080"
       WEB_PORT: "18090"
@@ -15,3 +15,4 @@ services:
     volumes:
       - ./data:/data
       - ./config:/config
+
