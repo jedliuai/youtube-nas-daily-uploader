@@ -9,7 +9,7 @@
 This project was built for a specific workflow:
 
 - The user downloaded their published Douyin/TikTok-style videos locally.
-- The videos belong to the channel/content brand `派星星思维破局`.
+- The videos belong to the channel/content brand `心理解剖室`.
 - The goal is to move those videos to YouTube gradually, safely, and automatically from a NAS.
 - The NAS is expected to run 24/7.
 - The system must avoid duplicate uploads and avoid uploading too aggressively.
@@ -17,7 +17,7 @@ This project was built for a specific workflow:
 本项目的明确需求背景：
 
 - 用户已将自己发布到抖音的视频批量下载到本地。
-- 内容账号/品牌为 `派星星思维破局`。
+- 内容账号/品牌为 `心理解剖室`。
 - 目标是把这些视频逐步、稳定、安全地搬运到 YouTube 频道。
 - NAS 设备 24 小时开机，适合长期后台运行。
 - 系统必须严防重复上传，也不能上传过于频繁，避免账号风险。
