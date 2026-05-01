@@ -55,7 +55,6 @@ def apply_shorts_defaults(metadata: dict) -> dict:
 def upload_video(metadata: dict, progress_callback=None) -> str:
     metadata = apply_shorts_defaults(metadata)
     video_path = VIDEOS_DIR / metadata["video_file"]
-    thumbnail_path = THUMBNAILS_DIR / metadata["thumbnail_file"]
 
     if not video_path.exists():
         raise FileNotFoundError(f"Missing video: {video_path}")
@@ -88,20 +87,6 @@ def upload_video(metadata: dict, progress_callback=None) -> str:
             progress_callback(round(status.progress() * 100, 1))
 
     video_id = response["id"]
-
-    if thumbnail_path.exists():
-        try:
-            youtube.thumbnails().set(
-                videoId=video_id,
-                media_body=MediaFileUpload(str(thumbnail_path)),
-            ).execute()
-        except Exception as exc:
-            message = f"Thumbnail upload failed, video remains uploaded: {exc}"
-            print(message)
-            append_log(
-                f"THUMBNAIL_FAILED id={metadata.get('id')} title={metadata.get('title')} error={exc}"
-            )
-
     return video_id
 
 

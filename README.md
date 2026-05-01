@@ -17,7 +17,7 @@ This project was built for a specific workflow:
 本项目的明确需求背景：
 
 - 用户已将自己发布到抖音的视频批量下载到本地。
-- 当前视频批次已按文件名生成 YouTube 标题、简介、标签和封面。
+- 当前视频批次已按文件名生成 YouTube 标题、简介和标签。
 - 目标是把这些视频逐步、稳定、安全地搬运到 YouTube 频道。
 - NAS 设备 24 小时开机，适合长期后台运行。
 - 系统必须严防重复上传，也不能上传过于频繁，避免账号风险。
@@ -25,12 +25,11 @@ This project was built for a specific workflow:
 ## Current Behavior / 当前功能
 
 - Uploads the first item in `data/pending/metadata` by sorted filename order.
-- Reads matching video and thumbnail files from:
+- Reads matching video files from:
   - `data/pending/videos`
-  - `data/pending/thumbnails`
 - Uploads the video to YouTube using YouTube Data API v3.
 - Queued videos are prepared for YouTube Shorts: vertical `1080x1920`, short duration, and `#Shorts` in the description.
-- Attempts to set the custom thumbnail if the YouTube channel has permission.
+- Does not upload custom thumbnails because Shorts thumbnails are not important for this workflow.
 - Moves successful uploads to `data/uploaded`.
 - Moves videos that fail twice to `data/failed`.
 - Writes logs to `data/logs/uploader.log`.
@@ -42,12 +41,11 @@ This project was built for a specific workflow:
 当前系统行为：
 
 - 按文件名顺序从 `data/pending/metadata` 取第一个视频元数据。
-- 从以下目录读取对应视频与封面：
+- 从以下目录读取对应视频：
   - `data/pending/videos`
-  - `data/pending/thumbnails`
 - 使用 YouTube Data API v3 上传视频。
 - 队列视频按 YouTube Shorts 方式准备：竖屏 `1080x1920`、短时长，并在简介里包含 `#Shorts`。
-- 如果频道有权限，会尝试设置自定义封面。
+- 不上传自定义封面，因为 Shorts 场景下封面对当前工作流不重要。
 - 上传成功后移动到 `data/uploaded`。
 - 同一个视频连续失败 2 次后移动到 `data/failed`。
 - 日志写入 `data/logs/uploader.log`。
@@ -82,25 +80,23 @@ These are hard backend rules, not only frontend button states:
 - 视频上传失败后会自动重试 1 次。
 - 第二次仍失败，则移动到 `data/failed`，后续不会卡在这个失败视频上。
 
-## Important YouTube Thumbnail Note / YouTube 封面权限说明
+## YouTube Shorts Thumbnail Policy / YouTube Shorts 封面策略
 
-Video upload has been tested successfully.
+The uploader intentionally does not upload custom thumbnails.
 
-During local testing, the video was uploaded successfully, but YouTube rejected custom thumbnail setting with a `403` error:
+Reason:
 
-```text
-The authenticated user doesn't have permissions to upload and set custom video thumbnails.
-```
+- This workflow targets YouTube Shorts.
+- Shorts thumbnails are less important than video format, title, description, and `#Shorts`.
+- Skipping thumbnail upload avoids extra API calls and thumbnail-permission failures.
 
-This means the uploader works, but custom thumbnails will only be applied if the YouTube channel is eligible for custom thumbnails.
+本上传器现在故意不上传自定义封面。
 
-本地测试中，视频上传成功，但 YouTube 返回 `403`，拒绝设置自定义封面：
+原因：
 
-```text
-The authenticated user doesn't have permissions to upload and set custom video thumbnails.
-```
-
-这说明上传器本身可用，但封面是否自动生效取决于你的 YouTube 频道是否已开通自定义缩略图权限。
+- 当前工作流面向 YouTube Shorts。
+- 对 Shorts 来说，竖屏格式、标题、简介和 `#Shorts` 比自定义封面更关键。
+- 跳过封面上传可以避免额外 API 调用和封面权限失败。
 
 ## Directory Layout / 目录结构
 
@@ -145,7 +141,7 @@ Do not commit:
 - `config/client_secret.json`
 - `config/token.json`
 - `data/pending/videos/*.mp4`
-- generated thumbnails
+- generated local thumbnails, if present; these are archived locally but not uploaded to YouTube
 - metadata containing real publishing queue data
 - logs
 - uploaded videos
@@ -169,7 +165,7 @@ Do not commit:
 - `config/client_secret.json`
 - `config/token.json`
 - `data/pending/videos/*.mp4`
-- 生成的封面图
+- 本地生成的封面图；如果存在，只做本地归档，不上传到 YouTube
 - 真实队列元数据
 - 日志
 - 已上传视频
@@ -491,7 +487,7 @@ Local test result:
 - Uploaded count changed from `0` to `1`.
 - Cooldown started correctly.
 - Uploaded files were archived under `data/uploaded`.
-- Custom thumbnail failed because the YouTube channel did not have permission.
+- Custom thumbnails are intentionally skipped for Shorts uploads.
 
 本地测试结果：
 
@@ -501,7 +497,7 @@ Local test result:
 - 已上传从 `0` 变为 `1`。
 - 1 小时冷却正常启动。
 - 已上传文件已归档到 `data/uploaded`。
-- 自定义封面失败，原因是当前 YouTube 频道没有设置自定义缩略图权限。
+- Shorts 上传会故意跳过自定义封面。
 
 ## Notes For Future AI Agents / 给未来 AI 的说明
 
