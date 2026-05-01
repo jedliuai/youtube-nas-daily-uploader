@@ -29,6 +29,7 @@ This project was built for a specific workflow:
   - `data/pending/videos`
   - `data/pending/thumbnails`
 - Uploads the video to YouTube using YouTube Data API v3.
+- Queued videos are prepared for YouTube Shorts: vertical `1080x1920`, short duration, and `#Shorts` in the description.
 - Attempts to set the custom thumbnail if the YouTube channel has permission.
 - Moves successful uploads to `data/uploaded`.
 - Moves videos that fail twice to `data/failed`.
@@ -45,6 +46,7 @@ This project was built for a specific workflow:
   - `data/pending/videos`
   - `data/pending/thumbnails`
 - 使用 YouTube Data API v3 上传视频。
+- 队列视频按 YouTube Shorts 方式准备：竖屏 `1080x1920`、短时长，并在简介里包含 `#Shorts`。
 - 如果频道有权限，会尝试设置自定义封面。
 - 上传成功后移动到 `data/uploaded`。
 - 同一个视频连续失败 2 次后移动到 `data/failed`。
@@ -513,6 +515,7 @@ Important constraints:
 - Do not remove the one-hour cooldown.
 - Do not allow parallel uploads.
 - Do not re-upload files already archived in `data/uploaded`.
+- Keep future videos Shorts-friendly: vertical or square, short duration, and include `#Shorts`.
 - Do not keep retrying a permanently failed video forever.
 - Preserve Chinese metadata and filenames.
 - Keep the dashboard usable by non-technical users.
@@ -527,6 +530,7 @@ Important constraints:
 - 不要移除 1 小时冷却。
 - 不允许并行上传。
 - 已归档到 `data/uploaded` 的文件不能再上传。
+- 后续新视频要保持 Shorts 友好：竖屏或方屏、短时长，并包含 `#Shorts`。
 - 永久失败的视频不能无限重试。
 - 保留中文元数据和中文文件名支持。
 - 管理界面要面向非技术用户。

@@ -18,6 +18,9 @@ from .config import (
 from .youtube_client import get_youtube_service
 
 
+SHORTS_HASHTAG = "#Shorts"
+
+
 def append_log(message: str) -> None:
     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
     line = f"{datetime.now().isoformat(timespec='seconds')} {message}\n"
@@ -33,7 +36,24 @@ def load_metadata(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def apply_shorts_defaults(metadata: dict) -> dict:
+    description = metadata.get("description", "").strip()
+    if SHORTS_HASHTAG.lower() not in description.lower():
+        description = f"{description}\n\n{SHORTS_HASHTAG}".strip()
+    metadata["description"] = description
+
+    tags = list(metadata.get("tags", []))
+    normalized = {str(tag).lower() for tag in tags}
+    if "shorts" not in normalized:
+        tags.append("Shorts")
+    if "youtube shorts" not in normalized:
+        tags.append("YouTube Shorts")
+    metadata["tags"] = tags
+    return metadata
+
+
 def upload_video(metadata: dict, progress_callback=None) -> str:
+    metadata = apply_shorts_defaults(metadata)
     video_path = VIDEOS_DIR / metadata["video_file"]
     thumbnail_path = THUMBNAILS_DIR / metadata["thumbnail_file"]
 
