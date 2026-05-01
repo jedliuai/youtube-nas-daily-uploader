@@ -10,7 +10,7 @@ from .config import (
     SETTINGS_FILE,
     STATE_FILE,
     THUMBNAILS_DIR,
-    UPLOAD_TIME,
+    UPLOAD_TIMES,
     UPLOADED_DIR,
     VIDEOS_DIR,
 )
@@ -41,7 +41,13 @@ def save_state(state: dict) -> None:
 
 def load_settings() -> dict:
     settings = read_json(SETTINGS_FILE, {})
-    settings.setdefault("upload_time", UPLOAD_TIME)
+    if "upload_times" not in settings:
+        if settings.get("upload_time"):
+            settings["upload_times"] = [settings["upload_time"]]
+        else:
+            settings["upload_times"] = UPLOAD_TIMES
+    settings["upload_times"] = sorted(settings["upload_times"])
+    settings["upload_time"] = settings["upload_times"][0]
     return settings
 
 
@@ -134,6 +140,7 @@ def queue_snapshot() -> dict:
     return {
         "now": now.isoformat(timespec="seconds"),
         "upload_time": settings["upload_time"],
+        "upload_times": settings["upload_times"],
         "ready_count": len(list(METADATA_DIR.glob("*.json"))),
         "uploaded_count": uploaded_count(),
         "failed_count": failed_count(),

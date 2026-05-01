@@ -19,10 +19,17 @@ SETTINGS_FILE = DATA_DIR / "settings.json"
 CLIENT_SECRET_FILE = CONFIG_DIR / "client_secret.json"
 TOKEN_FILE = CONFIG_DIR / "token.json"
 
-UPLOAD_TIME = os.environ.get("UPLOAD_TIME", "09:00")
+UPLOAD_TIMES = [
+    item.strip()
+    for item in os.environ.get("UPLOAD_TIMES", os.environ.get("UPLOAD_TIME", "08:00,20:00")).split(",")
+    if item.strip()
+]
 WEB_PORT = int(os.environ.get("WEB_PORT", "8090"))
 PRIVACY_STATUS = os.environ.get("PRIVACY_STATUS", "public")
 MADE_FOR_KIDS = os.environ.get("MADE_FOR_KIDS", "false").lower() == "true"
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.force-ssl",
+]
 

@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
-      UPLOAD_TIME: "09:00"
+      UPLOAD_TIMES: "08:00,20:00"
       PRIVACY_STATUS: "public"
       MADE_FOR_KIDS: "false"
       AUTH_PORT: "8080"

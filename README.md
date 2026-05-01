@@ -1,15 +1,15 @@
 # YouTube NAS Daily Uploader / NAS YouTube 每日自动上传器
 
-> A Docker-based YouTube uploader designed for a 24/7 NAS. It uploads one queued video per day, supports manual upload from a web dashboard, shows progress, enforces a one-hour safety cooldown, retries once on failure, and archives uploaded or failed videos to prevent duplicate uploads.
+> A Docker-based YouTube uploader designed for a 24/7 NAS. It uploads two queued videos per day by default, supports manual upload from a web dashboard, shows progress, enforces a one-hour safety cooldown, retries once on failure, and archives uploaded or failed videos to prevent duplicate uploads.
 >
-> 一个部署在 24 小时开机 NAS 上的 Docker 自动上传系统。它每天定时上传 1 个队列视频，也支持在网页管理界面手动上传下一个视频；带上传进度条、1 小时硬性安全冷却、失败自动重试 1 次、成功/失败归档，防止误重复上传。
+> 一个部署在 24 小时开机 NAS 上的 Docker 自动上传系统。它默认每天定时上传 2 个队列视频，也支持在网页管理界面手动上传下一个视频；带上传进度条、1 小时硬性安全冷却、失败自动重试 1 次、成功/失败归档，防止误重复上传。
 
 ## Project Intent / 项目目标
 
 This project was built for a specific workflow:
 
 - The user downloaded their published Douyin/TikTok-style videos locally.
-- The videos belong to the channel/content brand `心里解剖室`.
+- The current videos are a Douyin short-video batch prepared for YouTube upload.
 - The goal is to move those videos to YouTube gradually, safely, and automatically from a NAS.
 - The NAS is expected to run 24/7.
 - The system must avoid duplicate uploads and avoid uploading too aggressively.
@@ -17,7 +17,7 @@ This project was built for a specific workflow:
 本项目的明确需求背景：
 
 - 用户已将自己发布到抖音的视频批量下载到本地。
-- 内容账号/品牌为 `心里解剖室`。
+- 当前视频批次已按文件名生成 YouTube 标题、简介、标签和封面。
 - 目标是把这些视频逐步、稳定、安全地搬运到 YouTube 频道。
 - NAS 设备 24 小时开机，适合长期后台运行。
 - 系统必须严防重复上传，也不能上传过于频繁，避免账号风险。
@@ -377,7 +377,7 @@ services:
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
-      UPLOAD_TIME: "09:00"
+      UPLOAD_TIMES: "08:00,20:00"
       PRIVACY_STATUS: "public"
       MADE_FOR_KIDS: "false"
       AUTH_PORT: "8080"
@@ -505,7 +505,7 @@ Local test result:
 
 If another AI agent continues this project, do not ask the user to repeat the project goal. The goal is:
 
-> Maintain a NAS-deployed Docker service that safely uploads the user's existing Douyin videos to YouTube, one video per day by default, with optional manual upload, visible progress, strict duplicate prevention, hard one-hour cooldown, retry once on failure, and durable logs.
+> Maintain a NAS-deployed Docker service that safely uploads the user's existing Douyin videos to YouTube, two videos per day by default, with optional manual upload, visible progress, strict duplicate prevention, hard one-hour cooldown, retry once on failure, and durable logs.
 
 Important constraints:
 
@@ -519,7 +519,7 @@ Important constraints:
 
 如果未来其他 AI 接手，不需要再问用户项目目标。明确目标是：
 
-> 维护一个部署在 NAS 上的 Docker 服务，把用户已有的抖音视频安全搬运到 YouTube；默认每天 1 个，也支持手动上传；要显示进度，严格防重复上传，强制 1 小时冷却，失败重试 1 次，并保留持久日志。
+> 维护一个部署在 NAS 上的 Docker 服务，把用户已有的抖音视频安全搬运到 YouTube；默认每天 2 个，也支持手动上传；要显示进度，严格防重复上传，强制 1 小时冷却，失败重试 1 次，并保留持久日志。
 
 重要约束：
 

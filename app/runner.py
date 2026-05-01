@@ -10,6 +10,7 @@ UPLOAD_LOCK = threading.Lock()
 COOLDOWN_SECONDS = 60 * 60
 MAX_UPLOAD_ATTEMPTS = 2
 RETRY_DELAY_SECONDS = 30
+SCHEDULE_GRACE_SECONDS = 5 * 60
 RUNNER_STATUS = {
     "busy": False,
     "message": "Ready",
@@ -20,19 +21,39 @@ RUNNER_STATUS = {
 }
 
 
-def due_now(now: datetime, state: dict, upload_time: str) -> bool:
+def slot_due(now: datetime, previous: datetime, state: dict, upload_time: str) -> bool:
     today = now.strftime("%Y-%m-%d")
-    if state.get("last_upload_date") == today:
+    completed_slots = state.get("completed_upload_slots", {}).get(today, [])
+    if upload_time in completed_slots:
         return False
-
     hour, minute = [int(part) for part in upload_time.split(":", 1)]
     scheduled = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if not previous < scheduled <= now:
+        return False
+    return now - scheduled <= timedelta(seconds=SCHEDULE_GRACE_SECONDS)
+
+
+def due_slot(now: datetime, state: dict, upload_times: list[str]) -> str | None:
     last_scheduler_check = state.get("last_scheduler_check")
     if not last_scheduler_check:
-        return False
+        return None
 
     previous = datetime.fromisoformat(last_scheduler_check)
-    return previous < scheduled <= now
+    for upload_time in sorted(upload_times):
+        if slot_due(now, previous, state, upload_time):
+            return upload_time
+    return None
+
+
+def mark_slot_complete(slot: str, now: datetime) -> None:
+    state = load_state()
+    today = now.strftime("%Y-%m-%d")
+    completed = state.setdefault("completed_upload_slots", {})
+    slots = completed.setdefault(today, [])
+    if slot not in slots:
+        slots.append(slot)
+        slots.sort()
+    save_state(state)
 
 
 def parse_time(value: str | None) -> datetime | None:
@@ -207,8 +228,10 @@ def scheduler_loop() -> None:
         settings = load_settings()
         now = datetime.now()
 
-        if due_now(now, state, settings["upload_time"]):
-            result = run_upload("scheduled")
+        slot = due_slot(now, state, settings["upload_times"])
+        if slot:
+            result = run_upload(f"scheduled:{slot}")
+            mark_slot_complete(slot, now)
             if not result["ok"]:
                 state = load_state()
                 state["last_scheduler_check"] = now.isoformat(timespec="seconds")

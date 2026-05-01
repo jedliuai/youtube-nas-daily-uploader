@@ -13,7 +13,7 @@ INDEX_HTML = """<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>派星星 YouTube Uploader</title>
+  <title>YouTube Uploader</title>
   <style>
     :root {
       color-scheme: dark;
@@ -256,7 +256,7 @@ INDEX_HTML = """<!doctype html>
     <header>
       <div class="brand">
         <div class="mark">🎬</div>
-        <h1>派星星 <span>Uploader</span></h1>
+        <h1>YouTube <span>Uploader</span></h1>
       </div>
       <div id="status" class="status-pill">Ready</div>
     </header>
@@ -264,7 +264,8 @@ INDEX_HTML = """<!doctype html>
     <section class="toolbar">
       <div class="schedule">
         <span>⏰ Scheduled (CST):</span>
-        <input id="uploadTime" type="time" value="09:00">
+        <input id="uploadTimeMorning" type="time" value="08:00">
+        <input id="uploadTimeEvening" type="time" value="20:00">
         <button id="saveTime" class="secondary">保存时间</button>
       </div>
       <button id="manualUpload">手动上传下一个</button>
@@ -272,7 +273,7 @@ INDEX_HTML = """<!doctype html>
 
     <section class="panel">
       <div class="panel-head">
-        <h2>✨ 心里解剖室</h2>
+        <h2>Upload Queue</h2>
       </div>
       <div class="stats">
         <div class="stat">
@@ -317,7 +318,8 @@ INDEX_HTML = """<!doctype html>
   <script>
     const els = {
       status: document.getElementById("status"),
-      uploadTime: document.getElementById("uploadTime"),
+      uploadTimeMorning: document.getElementById("uploadTimeMorning"),
+      uploadTimeEvening: document.getElementById("uploadTimeEvening"),
       saveTime: document.getElementById("saveTime"),
       manualUpload: document.getElementById("manualUpload"),
       readyCount: document.getElementById("readyCount"),
@@ -348,7 +350,9 @@ INDEX_HTML = """<!doctype html>
       els.readyCount.textContent = data.ready_count;
       els.uploadedCount.textContent = data.uploaded_count;
       els.failedCount.textContent = data.failed_count;
-      els.uploadTime.value = data.upload_time;
+      const times = data.upload_times || [data.upload_time || "08:00", "20:00"];
+      els.uploadTimeMorning.value = times[0] || "08:00";
+      els.uploadTimeEvening.value = times[1] || "20:00";
       els.status.textContent = data.runner.busy ? "Uploading..." : (cooldown > 0 ? "Cooldown" : "Ready");
       els.manualUpload.disabled = data.runner.busy || cooldown > 0 || data.ready_count === 0;
       els.message.textContent = data.runner.message || "";
@@ -389,7 +393,9 @@ INDEX_HTML = """<!doctype html>
       const res = await fetch("/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ upload_time: els.uploadTime.value })
+        body: JSON.stringify({
+          upload_times: [els.uploadTimeMorning.value, els.uploadTimeEvening.value]
+        })
       });
       const data = await res.json();
       els.message.textContent = data.message;
@@ -428,22 +434,30 @@ def status():
 @app.post("/api/settings")
 def settings():
     payload = request.get_json(silent=True) or {}
-    upload_time = str(payload.get("upload_time", "")).strip()
-    if not upload_time:
-        return jsonify({"ok": False, "message": "Upload time is required."}), 400
+    upload_times = payload.get("upload_times")
+    if not upload_times:
+        upload_times = [payload.get("upload_time")]
 
-    parts = upload_time.split(":")
-    if len(parts) != 2 or not all(part.isdigit() for part in parts):
-        return jsonify({"ok": False, "message": "Use HH:MM time format."}), 400
+    normalized = []
+    for upload_time in upload_times:
+        upload_time = str(upload_time or "").strip()
+        if not upload_time:
+            return jsonify({"ok": False, "message": "Upload time is required."}), 400
 
-    hour, minute = [int(part) for part in parts]
-    if hour < 0 or hour > 23 or minute < 0 or minute > 59:
-        return jsonify({"ok": False, "message": "Use a valid 24-hour time."}), 400
+        parts = upload_time.split(":")
+        if len(parts) != 2 or not all(part.isdigit() for part in parts):
+            return jsonify({"ok": False, "message": "Use HH:MM time format."}), 400
+
+        hour, minute = [int(part) for part in parts]
+        if hour < 0 or hour > 23 or minute < 0 or minute > 59:
+            return jsonify({"ok": False, "message": "Use a valid 24-hour time."}), 400
+        normalized.append(f"{hour:02d}:{minute:02d}")
 
     current = load_settings()
-    current["upload_time"] = f"{hour:02d}:{minute:02d}"
+    current["upload_times"] = sorted(set(normalized))
+    current["upload_time"] = current["upload_times"][0]
     save_settings(current)
-    return jsonify({"ok": True, "message": "Schedule saved.", "upload_time": current["upload_time"]})
+    return jsonify({"ok": True, "message": "Schedule saved.", "upload_times": current["upload_times"]})
 
 
 @app.post("/api/upload-next")
