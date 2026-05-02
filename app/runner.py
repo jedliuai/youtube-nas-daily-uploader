@@ -1,16 +1,19 @@
 import threading
 import time
 from datetime import datetime, timedelta
+from pathlib import Path
 
+from .config import UPLOAD_LOCK_FILE
 from .store import load_settings, load_state, save_state
 from .uploader import append_log, fail_item, load_metadata, next_metadata_file, upload_next
 
 
 UPLOAD_LOCK = threading.Lock()
 COOLDOWN_SECONDS = 60 * 60
-MAX_UPLOAD_ATTEMPTS = 2
+MAX_UPLOAD_ATTEMPTS = 1
 RETRY_DELAY_SECONDS = 30
 SCHEDULE_GRACE_SECONDS = 5 * 60
+STALE_LOCK_SECONDS = 6 * 60 * 60
 RUNNER_STATUS = {
     "busy": False,
     "message": "Ready",
@@ -19,6 +22,35 @@ RUNNER_STATUS = {
     "progress": 0,
     "cooldown_until": None,
 }
+
+
+def acquire_file_lock(path: Path) -> bool:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    now = datetime.now()
+    if path.exists():
+        try:
+            age = now.timestamp() - path.stat().st_mtime
+            if age > STALE_LOCK_SECONDS:
+                path.unlink(missing_ok=True)
+                append_log(f"STALE_LOCK_REMOVED path={path} age_seconds={int(age)}")
+        except OSError:
+            return False
+
+    try:
+        fd = path.open("x", encoding="utf-8")
+    except FileExistsError:
+        return False
+
+    with fd:
+        fd.write(f"pidless started_at={now.isoformat(timespec='seconds')}\n")
+    return True
+
+
+def release_file_lock(path: Path) -> None:
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as exc:
+        append_log(f"LOCK_RELEASE_FAILED path={path} error={exc}")
 
 
 def slot_due(now: datetime, previous: datetime, state: dict, upload_time: str) -> bool:
@@ -85,7 +117,15 @@ def save_runner_progress(percent: float) -> None:
 
 
 def run_upload_locked(reason: str) -> dict:
+    file_lock_acquired = False
     try:
+        file_lock_acquired = acquire_file_lock(UPLOAD_LOCK_FILE)
+        if not file_lock_acquired:
+            message = "Upload already running in another process."
+            RUNNER_STATUS.update({"busy": False, "message": message, "progress": 0})
+            append_log(f"LOCKED_OUT reason={reason}")
+            return {"ok": False, "message": message}
+
         now = datetime.now()
         state = load_state()
 
@@ -132,7 +172,7 @@ def run_upload_locked(reason: str) -> dict:
             state["active_upload_attempt"] = attempt
             state["active_upload_max_attempts"] = MAX_UPLOAD_ATTEMPTS
             save_state(state)
-            RUNNER_STATUS["message"] = f"{reason} upload running, attempt {attempt}/{MAX_UPLOAD_ATTEMPTS}"
+            RUNNER_STATUS["message"] = f"{reason} upload running"
             append_log(
                 f"ATTEMPT id={metadata.get('id')} title={metadata.get('title')} attempt={attempt}/{MAX_UPLOAD_ATTEMPTS} reason={reason}"
             )
@@ -193,6 +233,8 @@ def run_upload_locked(reason: str) -> dict:
         RUNNER_STATUS["message"] = f"Upload failed: {exc}"
         return {"ok": False, "message": str(exc)}
     finally:
+        if file_lock_acquired:
+            release_file_lock(UPLOAD_LOCK_FILE)
         RUNNER_STATUS["busy"] = False
         RUNNER_STATUS["active_title"] = None
         UPLOAD_LOCK.release()

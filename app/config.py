@@ -15,6 +15,7 @@ LOGS_DIR = DATA_DIR / "logs"
 LOG_FILE = LOGS_DIR / "uploader.log"
 STATE_FILE = DATA_DIR / "state.json"
 SETTINGS_FILE = DATA_DIR / "settings.json"
+UPLOAD_LOCK_FILE = DATA_DIR / "upload.lock"
 
 CLIENT_SECRET_FILE = CONFIG_DIR / "client_secret.json"
 TOKEN_FILE = CONFIG_DIR / "token.json"

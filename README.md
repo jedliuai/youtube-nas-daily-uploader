@@ -1,8 +1,8 @@
 # YouTube NAS Daily Uploader / NAS YouTube 每日自动上传器
 
-> A Docker-based YouTube uploader designed for a 24/7 NAS. It uploads two queued videos per day by default, supports manual upload from a web dashboard, shows progress, enforces a one-hour safety cooldown, retries once on failure, and archives uploaded or failed videos to prevent duplicate uploads.
+> A Docker-based YouTube uploader designed for a 24/7 NAS. It uploads two queued videos per day by default, supports manual upload from a web dashboard, shows progress, enforces a one-hour safety cooldown, does not automatically retry full YouTube uploads, and archives uploaded or failed videos to prevent duplicate uploads.
 >
-> 一个部署在 24 小时开机 NAS 上的 Docker 自动上传系统。它默认每天定时上传 2 个队列视频，也支持在网页管理界面手动上传下一个视频；带上传进度条、1 小时硬性安全冷却、失败自动重试 1 次、成功/失败归档，防止误重复上传。
+> 一个部署在 24 小时开机 NAS 上的 Docker 自动上传系统。它默认每天定时上传 2 个队列视频，也支持在网页管理界面手动上传下一个视频；带上传进度条、1 小时硬性安全冷却、失败不自动重传整条视频、成功/失败归档，防止误重复上传。
 
 ## Project Intent / 项目目标
 
@@ -31,7 +31,7 @@ This project was built for a specific workflow:
 - Queued videos are prepared for YouTube Shorts: vertical `1080x1920`, short duration, and `#Shorts` in the description.
 - Does not upload custom thumbnails because Shorts thumbnails are not important for this workflow.
 - Moves successful uploads to `data/uploaded`.
-- Moves videos that fail twice to `data/failed`.
+- Moves failed videos to `data/failed`.
 - Writes logs to `data/logs/uploader.log`.
 - Provides a web dashboard on port `18090`.
 - Supports manual upload through the dashboard button.
@@ -47,7 +47,7 @@ This project was built for a specific workflow:
 - 队列视频按 YouTube Shorts 方式准备：竖屏 `1080x1920`、短时长，并在简介里包含 `#Shorts`。
 - 不上传自定义封面，因为 Shorts 场景下封面对当前工作流不重要。
 - 上传成功后移动到 `data/uploaded`。
-- 同一个视频连续失败 2 次后移动到 `data/failed`。
+- 上传失败的视频会移动到 `data/failed`。
 - 日志写入 `data/logs/uploader.log`。
 - 提供网页管理界面，默认端口 `18090`。
 - 支持网页按钮手动上传下一个视频。
@@ -65,8 +65,9 @@ These are hard backend rules, not only frontend button states:
 - Each upload starts a safety cooldown immediately.
 - After the upload finishes, the cooldown is reset to one hour from finish time.
 - During cooldown, both manual and scheduled uploads are rejected.
-- If a video fails, the system retries once.
-- If the second attempt also fails, that video is moved to `data/failed` and skipped in future runs.
+- A failed upload is not automatically retried, because retrying a full YouTube upload can create duplicates if YouTube received the first request.
+- Failed videos are moved to `data/failed` with logs for manual review.
+- A shared `data/upload.lock` file prevents parallel uploads even if two containers accidentally run against the same data folder.
 
 这些规则在后端强制执行，不只是前端按钮禁用：
 
@@ -112,8 +113,8 @@ youtube-nas-uploader/
       thumbnails/            # Pending .jpg thumbnails
       metadata/              # Pending .json metadata files
     uploaded/                # Successful uploads are archived here
-    failed/                  # Videos failed twice are archived here
-    logs/uploader.log        # Upload/retry/failure log
+    failed/                  # Failed videos are archived here
+    logs/uploader.log        # Upload/failure log
     state.json               # Runtime state and cooldown
     settings.json            # Schedule setting saved from dashboard
   tools/
@@ -436,10 +437,8 @@ The dashboard shows:
 If upload fails:
 
 1. The system logs the failed attempt.
-2. It waits briefly.
-3. It retries once.
-4. If the second attempt fails, the item is moved to `data/failed`.
-5. The failure reason is written to:
+2. The item is moved to `data/failed`.
+3. The failure reason is written to:
 
 ```text
 data/failed/<failed-item>/error.log
@@ -503,7 +502,7 @@ Local test result:
 
 If another AI agent continues this project, do not ask the user to repeat the project goal. The goal is:
 
-> Maintain a NAS-deployed Docker service that safely uploads the user's existing Douyin videos to YouTube, two videos per day by default, with optional manual upload, visible progress, strict duplicate prevention, hard one-hour cooldown, retry once on failure, and durable logs.
+> Maintain a NAS-deployed Docker service that safely uploads the user's existing Douyin videos to YouTube, two videos per day by default, with optional manual upload, visible progress, strict duplicate prevention, hard one-hour cooldown, no automatic full-upload retry, and durable logs.
 
 Important constraints:
 
@@ -512,13 +511,14 @@ Important constraints:
 - Do not allow parallel uploads.
 - Do not re-upload files already archived in `data/uploaded`.
 - Keep future videos Shorts-friendly: vertical or square, short duration, and include `#Shorts`.
-- Do not keep retrying a permanently failed video forever.
+- Do not automatically retry full YouTube uploads; move failures to `data/failed` for manual review.
+- Keep the shared file lock so multiple containers cannot upload in parallel.
 - Preserve Chinese metadata and filenames.
 - Keep the dashboard usable by non-technical users.
 
 如果未来其他 AI 接手，不需要再问用户项目目标。明确目标是：
 
-> 维护一个部署在 NAS 上的 Docker 服务，把用户已有的抖音视频安全搬运到 YouTube；默认每天 2 个，也支持手动上传；要显示进度，严格防重复上传，强制 1 小时冷却，失败重试 1 次，并保留持久日志。
+> 维护一个部署在 NAS 上的 Docker 服务，把用户已有的抖音视频安全搬运到 YouTube；默认每天 2 个，也支持手动上传；要显示进度，严格防重复上传，强制 1 小时冷却，失败后不自动重传整条视频，并保留持久日志。
 
 重要约束：
 
@@ -527,7 +527,8 @@ Important constraints:
 - 不允许并行上传。
 - 已归档到 `data/uploaded` 的文件不能再上传。
 - 后续新视频要保持 Shorts 友好：竖屏或方屏、短时长，并包含 `#Shorts`。
-- 永久失败的视频不能无限重试。
+- 不要自动重试整条 YouTube 上传；失败后移动到 `data/failed`，人工确认后再处理。
+- 保留共享文件锁，防止多个容器并行上传。
 - 保留中文元数据和中文文件名支持。
 - 管理界面要面向非技术用户。
 
