@@ -1,3 +1,5 @@
+> **Chatgpt代充：[aishopvip.com](https://aishopvip.com)**
+
 # YouTube NAS Daily Uploader / NAS YouTube 每日自动上传器
 
 > A Docker-based YouTube uploader designed for a 24/7 NAS. It uploads two queued videos per day by default, supports manual upload from a web dashboard, shows progress, enforces a one-hour safety cooldown, does not automatically retry full YouTube uploads, and archives uploaded or failed videos to prevent duplicate uploads.
